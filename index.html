@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TELEPRO4K — Teleprompter 4K</title>
+  <meta name="theme-color" content="#07090e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TELEPRO4K" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="dot"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">TELEPRO<span class="accent">4K</span></span>
+          <span class="res-badge" id="actualResBadge" title="Resolução atual da câmera">4K UHD</span>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <button id="quotaPill" class="quota-pill" type="button" title="Ver detalhes da cota diária">
+          <span class="quota-dot"></span>
+          <span id="quotaText">Hoje: 0/50 · Máx: 05:00</span>
+        </button>
+
+        <div id="recBadge" class="rec-badge hidden" aria-live="polite">
+          <span class="rec-blink"></span>
+          <span id="recStateLabel">REC</span>
+          <span id="recTimer">00:00</span>
+          <span class="timer-sep">/</span>
+          <span id="recMaxTimer">05:00</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnToggleScript" class="icon-btn" type="button" title="Editar roteiro">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Roteiro</span>
+        </button>
+        <button id="btnToggleSettings" class="icon-btn" type="button" title="Configurações da câmera e do texto">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Ajustes</span>
+        </button>
+        <button id="btnToggleGallery" class="icon-btn" type="button" title="Vídeos salvos">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
+          <span>Vídeos</span>
+          <span id="galleryCount" class="mini-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Limit Banner (appears when daily quota >= 50) -->
+    <div id="limitBanner" class="limit-banner hidden" role="status">
+      <strong>Limite diário atingido (50/50 vídeos de até 5 min):</strong>
+      até meia-noite, novos vídeos serão salvos com no máximo <strong>30 segundos</strong> cada.
+    </div>
+
+    <!-- Main Viewport Stage -->
+    <main class="stage">
+      <!-- Live Camera Feed -->
+      <video id="cameraPreview" autoplay playsinline muted class="camera-video mirrored"></video>
+
+      <!-- Fallback Camera Permission Prompt -->
+      <div id="cameraPrompt" class="camera-prompt">
+        <div class="camera-prompt-card">
+          <div class="prompt-icon">🎥</div>
+          <h2>Ative sua câmera para começar</h2>
+          <p id="cameraPromptText">O TELEPRO4K solicita resolução <strong>4K UHD (3840×2160)</strong> automaticamente (com adaptação segura se a câmera for menor).</p>
+          <button id="btnStartCamera" class="primary-btn" type="button">Permitir Câmera e Microfone</button>
+        </div>
+      </div>
+
+      <!-- Optional Framing Grid -->
+      <div id="framingGrid" class="framing-grid hidden" aria-hidden="true">
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+      </div>
+
+      <!-- Teleprompter Reading Overlay -->
+      <section id="prompterOverlay" class="prompter-overlay" aria-label="Teleprompter">
+        <div class="eye-line-guide" aria-hidden="true">
+          <span class="guide-label">LINHA DO OLHAR</span>
+        </div>
+        <div id="prompterViewport" class="prompter-viewport">
+          <div id="prompterTrack" class="prompter-track"></div>
+        </div>
+      </section>
+
+      <!-- 3-2-1 Countdown Overlay -->
+      <div id="countdownOverlay" class="countdown-overlay hidden" aria-live="assertive">
+        <div id="countdownNumber" class="countdown-number">3</div>
+      </div>
+
+      <!-- Saving Progress Overlay -->
+      <div id="savingOverlay" class="saving-overlay hidden" aria-live="polite">
+        <div class="saving-card">
+          <div class="spinner"></div>
+          <h3 id="savingTitle">Salvando vídeo...</h3>
+          <p id="savingSubtitle">Aplicando limite de duração e otimizando MP4 com FFmpeg.</p>
+        </div>
+      </div>
+
+      <!-- Bottom Recording Progress Line -->
+      <div class="progress-rail" aria-hidden="true">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Studio Control Dock -->
+    <footer class="control-dock">
+      <div class="dock-left">
+        <button id="btnPlayPause" class="ctrl-btn" type="button" title="Iniciar/Pausar rolagem (Espaço)">
+          <span id="playPauseIcon">▶</span>
+          <span id="playPauseLabel">Rolar</span>
+        </button>
+        <button id="btnResetScroll" class="ctrl-btn" type="button" title="Voltar texto ao topo">
+          <span>↺</span>
+          <span>Topo</span>
+        </button>
+        <div class="speed-inline" title="Velocidade da rolagem (↑ / ↓)">
+          <span>Vel</span>
+          <input id="speedSliderQuick" type="range" min="10" max="220" step="2" value="56" />
+          <strong id="speedValueQuick">56</strong>
+        </div>
+      </div>
+
+      <div class="dock-center">
+        <button id="btnPauseRec" class="round-secondary hidden" type="button" title="Pausar/Retomar gravação">
+          <span id="pauseRecIcon">❚❚</span>
+        </button>
+        <button id="btnRecord" class="record-btn" type="button" title="Gravar / Parar (R)">
+          <span class="record-core"></span>
+        </button>
+        <div class="rec-meta-mini">
+          <span id="dockTimer">00:00</span>
+          <span id="dockLimit">/ 05:00</span>
+        </div>
+      </div>
+
+      <div class="dock-right">
+        <div class="vu-wrap" title="Nível do microfone">
+          <span class="vu-label">MIC</span>
+          <div class="vu-track">
+            <div id="vuFill" class="vu-fill"></div>
+          </div>
+        </div>
+        <select id="resolutionQuick" class="compact-select" title="Resolução alvo">
+          <option value="4k">4K UHD</option>
+          <option value="1080p">1080p</option>
+          <option value="720p">720p</option>
+        </select>
+        <button id="btnFlipCam" class="ctrl-btn" type="button" title="Alternar câmera frontal / traseira">
+          <span>↻</span>
+        </button>
+        <button id="btnMirrorCam" class="ctrl-btn active" type="button" title="Espelhar prévia da câmera">
+          <span>⇋</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Side Drawer: Script Editor -->
+    <aside id="scriptDrawer" class="drawer hidden" aria-label="Editor de Roteiro">
+      <div class="drawer-header">
+        <h3>Roteiro do Teleprompter</h3>
+        <button class="close-btn" data-close="scriptDrawer" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="script-stats">
+          <span id="statWords">0 palavras</span>
+          <span id="statDuration">Tempo est.: 00:00</span>
+        </div>
+        <div class="script-actions-row">
+          <label class="file-btn">
+            Importar .txt
+            <input id="importScriptInput" type="file" accept=".txt,.md" hidden />
+          </label>
+          <button id="btnSaveScriptPreset" class="subtle-btn" type="button">Salvar rascunho</button>
+          <button id="btnClearScript" class="subtle-btn" type="button">Limpar</button>
+        </div>
+        <textarea id="scriptInput" class="script-textarea" placeholder="Cole ou digite seu roteiro aqui..."></textarea>
+        <div class="saved-scripts-box">
+          <span class="field-label">Roteiros salvos no navegador</span>
+          <div id="savedScriptsList" class="saved-scripts-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Side Drawer: Settings -->
+    <aside id="settingsDrawer" class="drawer hidden" aria-label="Ajustes">
+      <div class="drawer-header">
+        <h3>Ajustes de Estúdio</h3>
+        <button class="close-btn" data-close="settingsDrawer" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="field-group">
+          <label class="field-label" for="cameraSelect">Câmera</label>
+          <select id="cameraSelect" class="field-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="micSelect">Microfone</label>
+          <select id="micSelect" class="field-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="resolutionSelect">Resolução de gravação</label>
+          <select id="resolutionSelect" class="field-select">
+            <option value="4k">4K UHD (3840 × 2160) — padrão</option>
+            <option value="1080p">Full HD (1920 × 1080)</option>
+            <option value="720p">HD (1280 × 720)</option>
+          </select>
+          <p class="field-hint">O TELEPRO4K pede 4K à câmera; caso a webcam integrada tenha limite menor, mostra a resolução real na barra superior.</p>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field-group">
+          <div class="slider-header">
+            <label class="field-label" for="fontSizeSlider">Tamanho da fonte</label>
+            <span id="fontSizeValue">42 px</span>
+          </div>
+          <input id="fontSizeSlider" type="range" min="22" max="76" step="2" value="42" />
+        </div>
+        <div class="field-group">
+          <div class="slider-header">
+            <label class="field-label" for="speedSlider">Velocidade da rolagem</label>
+            <span id="speedValue">56 px/s</span>
+          </div>
+          <input id="speedSlider" type="range" min="10" max="220" step="2" value="56" />
+        </div>
+        <div class="field-group">
+          <div class="slider-header">
+            <label class="field-label" for="opacitySlider">Opacidade do fundo do texto</label>
+            <span id="opacityValue">52%</span>
+          </div>
+          <input id="opacitySlider" type="range" min="0" max="90" step="2" value="52" />
+        </div>
+        <div class="field-group">
+          <div class="slider-header">
+            <label class="field-label" for="widthSlider">Largura do texto</label>
+            <span id="widthValue">72%</span>
+          </div>
+          <input id="widthSlider" type="range" min="40" max="96" step="2" value="72" />
+        </div>
+
+        <hr class="divider" />
+
+        <label class="toggle-row">
+          <span>Contagem regressiva (3s) ao gravar</span>
+          <input id="chkCountdown" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Iniciar rolagem ao começar a gravar</span>
+          <input id="chkAutoScroll" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Espelhar texto (para espelho físico)</span>
+          <input id="chkMirrorText" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Espelhar prévia da câmera</span>
+          <input id="chkMirrorCam" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Mostrar grade de enquadramento</span>
+          <input id="chkGrid" type="checkbox" />
+        </label>
+
+        <hr class="divider" />
+
+        <div class="shortcut-hint">
+          <div><kbd>Espaço</kbd> Play / Pause texto</div>
+          <div><kbd>R</kbd> Gravar / Parar</div>
+          <div><kbd>↑</kbd> <kbd>↓</kbd> Velocidade</div>
+          <div><kbd>Esc</kbd> Fechar janelas</div>
+        </div>
+        <hr class="divider" />
+        <p class="field-hint">
+          <strong>Instalar no iPhone:</strong> abra no <strong>Safari</strong>, toque em <strong>Compartilhar</strong> e escolha <strong>Adicionar à Tela de Início</strong>.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Side Drawer: Saved Videos Gallery -->
+    <aside id="galleryDrawer" class="drawer hidden" aria-label="Meus Vídeos">
+      <div class="drawer-header">
+        <h3>Vídeos Salvos</h3>
+        <button class="close-btn" data-close="galleryDrawer" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="gallery-toolbar">
+          <button id="btnOpenFolder" class="subtle-btn" type="button">Abrir pasta no Finder</button>
+          <button id="btnRefreshGallery" class="subtle-btn" type="button">Atualizar</button>
+        </div>
+        <p class="field-hint">Atenção: apagar um vídeo daqui não estorna a cota diária já utilizada.</p>
+        <div id="galleryList" class="gallery-list"></div>
+      </div>
+    </aside>
+
+    <!-- Modal: Post-Recording Preview -->
+    <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="previewTitle">Vídeo salvo com sucesso</h3>
+          <button class="close-btn" id="btnClosePreview" type="button">✕</button>
+        </div>
+        <video id="previewVideo" controls playsinline class="preview-player"></video>
+        <div id="previewMeta" class="preview-meta"></div>
+        <div class="modal-actions">
+          <button id="btnShareSaved" class="primary-btn hidden" type="button">Salvar no Fotos / Compartilhar</button>
+          <a id="btnDownloadSaved" class="primary-btn" download>Baixar MP4</a>
+          <button id="btnPreviewOpenFolder" class="subtle-btn" type="button">Abrir pasta</button>
+          <button id="btnRecordAnother" class="subtle-btn" type="button">Gravar novo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Quota Info -->
+    <div id="quotaModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quotaModalTitle">
+      <div class="modal-card compact">
+        <div class="modal-header">
+          <h3 id="quotaModalTitle">Cota Diária — TELEPRO4K</h3>
+          <button class="close-btn" id="btnCloseQuota" type="button">✕</button>
+        </div>
+        <div class="quota-stats-grid" id="quotaStatsGrid"></div>
+        <p class="field-hint quota-note">
+          • Primeiros <strong>50 vídeos do dia</strong>: até <strong>5 minutos</strong> cada em 4K.<br />
+          • Após atingir 50 vídeos: novos vídeos continuam permitidos, mas limitados a <strong>30 segundos</strong> cada.<br />
+          • O contador reinicia automaticamente à meia-noite (<strong>00:00</strong>).
+        </p>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
